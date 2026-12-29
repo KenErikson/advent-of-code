@@ -2,17 +2,87 @@ import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collector;
+import java.util.stream.Collectors;
 
 void generateMap(Set<Integer> corners, Map<Integer, Set<Integer>> nodes, int side, int middleId){
 
-  int cornerIdStart = corners.iterator().next();
+  int cornerIdStart = corners.stream().sorted().toList().getFirst();
 
   IO.println("cornerIdStart: " + cornerIdStart);
 
 
+  List<List<Integer>> map = new ArrayList<>();
+
+  for (int i = 0; i < side; i++){
+    List<Integer> newOne = new ArrayList<>();
+    for (int j = 0;j<side;j++){
+      newOne.add(0);
+    }
+    map.add(newOne);
+  }
+
+  map.get(0).set(0, cornerIdStart);
+
+  // Set<Integer> yeesh = nodes.get(cornerIdStart);
+
+  int newCornerId = cornerIdStart;
+  Set<Integer> toBeIgnored = new HashSet<>();
+  List<Integer> prevRow = new ArrayList<>();
+  for(int i = 0;i<side;i++){
+    IO.println("Row: " + i + "/" + (side - 1));
+
+    List<Integer> topRow = genTopRow(newCornerId, Map.copyOf(nodes), Set.copyOf(toBeIgnored), prevRow, side);
+    map.set(i, topRow);
+
+    toBeIgnored.addAll(topRow);
+
+    prevRow = List.copyOf(topRow);
+
+    newCornerId = nodes.get(newCornerId).stream().filter(a -> !toBeIgnored.contains(a)).findFirst().get();
+  }
+
+  for (List<Integer> ints: map){
+    for(Integer int1: ints){
+      IO.print(int1);
+    }
+    IO.println();
+  }
+}
+
+private List<Integer> genTopRow(int newCornderId, Map<Integer, Set<Integer>> nodes, Set<Integer> toBeIgnored, List<Integer> prevRow, int side) {
+  List<Integer> newTopRow = new ArrayList<>();
+
+  newTopRow.add(newCornderId);
+  int prevValue = newCornderId;
+  while( newTopRow.size() < side){
+    final int prevValFin = prevValue;
+    Set<Integer> newVals = nodes.get(prevValue).stream().filter(a->!newTopRow.contains(a)).filter(a -> prevValFin!= a).filter(a->!prevRow.contains(a)).collect(Collectors.toSet());
+
+    IO.println("Potential new vals: " + newVals);
+
+
+    for ( int i: newVals){
+      IO.println(i);
+      IO.println(nodes.get(i));
+      IO.println(nodes.get(i).stream().filter( a -> nodes.get(a).stream().filter(b->!toBeIgnored.contains(b)).filter(c->!newTopRow.contains(c)).count() <= 2).toList());
+    }
+
+    int newVal = newVals.stream().filter(a -> nodes.get(a).stream().filter(b->!toBeIgnored.contains(b)).filter(c->!newTopRow.contains(c)).count() <= 2).toList().getFirst();
+
+    newTopRow.add(newVal);
+    prevValue = newVal;
+
+  }
+
+  IO.println(newTopRow);
+  return List.copyOf(newTopRow);
 }
 
 int getMiddle(Set<Integer> corners, Map<Integer, Set<Integer>> nodes, int steps ) {
@@ -98,7 +168,7 @@ void main() throws Exception {
       .filter(s -> !s.isBlank())
       .toList();
 
-  IO.println("inputList: " + inputList);
+  // IO.println("inputList: " + inputList);
 
   Map<Integer, Set<Integer>> nodes = new HashMap<>();
 
