@@ -61,21 +61,24 @@ private List<Integer> genTopRow(int newCornderId, Map<Integer, Set<Integer>> nod
 
   newTopRow.add(newCornderId);
   int prevValue = newCornderId;
-  while( newTopRow.size() < side){
-    final int prevValFin = prevValue;
-    Set<Integer> newVals = nodes.get(prevValue).stream().filter(a->!newTopRow.contains(a)).filter(a -> prevValFin!= a).filter(a->!prevRow.contains(a)).collect(Collectors.toSet());
+  while( newTopRow.size() < side - 1){
+    Set<Integer> newVals = nodes.get(prevValue).stream().filter(a->!newTopRow.contains(a)).filter(a->!prevRow.contains(a)).collect(Collectors.toSet());
 
     IO.println("Potential new vals: " + newVals);
 
 
     for ( int i: newVals){
-      IO.println(i);
-      IO.println(nodes.get(i));
-      IO.println(nodes.get(i).stream().filter( a -> nodes.get(a).stream().filter(b->!toBeIgnored.contains(b)).filter(c->!newTopRow.contains(c)).count() <= 2).toList());
+      IO.println("pot val: " + i);
+      IO.println("unfiltered: " + nodes.get(i));
+      IO.println("in prevRow: " + nodes.get(i).stream().filter(a-> prevRow.contains(a)).toList());
+      IO.println("in this row already: " + nodes.get(i).stream().filter(a->newTopRow.contains(a)).toList());
+      IO.println("<=2 real: " + nodes.get(i).stream().filter(a -> nodes.get(a).stream().filter(b->!toBeIgnored.contains(b)).filter(c->!newTopRow.contains(c)).count() <= 2).toList());
+      IO.println("<= 2:" + nodes.get(i).stream().filter( a -> nodes.get(a).stream().filter(b->!toBeIgnored.contains(b)).filter(c->!newTopRow.contains(c)).count() <= 2).toList());
     }
 
     int newVal = newVals.stream().filter(a -> nodes.get(a).stream().filter(b->!toBeIgnored.contains(b)).filter(c->!newTopRow.contains(c)).count() <= 2).toList().getFirst();
 
+    IO.println("newVal: " + newVal);
     newTopRow.add(newVal);
     prevValue = newVal;
 
