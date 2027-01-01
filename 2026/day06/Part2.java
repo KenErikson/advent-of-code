@@ -11,18 +11,21 @@ import java.util.Set;
 import java.util.stream.Collector;
 import java.util.stream.Collectors;
 
-void generateMap(Set<Integer> corners, Map<Integer, Set<Integer>> nodes, int side, int middleId){
+record Pair(int x, int y) {
+
+}
+
+void generateMap(Set<Integer> corners, Map<Integer, Set<Integer>> nodes, int side, int middleId) {
 
   int cornerIdStart = corners.stream().sorted().toList().getFirst();
 
   IO.println("cornerIdStart: " + cornerIdStart);
 
-
   List<List<Integer>> map = new ArrayList<>();
 
-  for (int i = 0; i < side; i++){
+  for (int i = 0; i < side; i++) {
     List<Integer> newOne = new ArrayList<>();
-    for (int j = 0;j<side;j++){
+    for (int j = 0; j < side; j++) {
       newOne.add(0);
     }
     map.add(newOne);
@@ -32,63 +35,159 @@ void generateMap(Set<Integer> corners, Map<Integer, Set<Integer>> nodes, int sid
 
   // Set<Integer> yeesh = nodes.get(cornerIdStart);
 
+  List<Pair> indices = new ArrayList<>();
+
+  boolean dirXright = true;
+  boolean dirYdown = true;
+
+  boolean dirX = true;
+
+  int countXmax = side ;
+  int countYmax = side - 1;
+
+  int countX = countXmax;
+  int countY = countYmax;
+
+  int x = -1;
+  int y = 0;
+  for (int i = 0; i < side * side; i++) {
+    if (dirX && dirXright) {
+      x++;
+    } else if (dirX && !dirXright) {
+      x--;
+    } else if (!dirX && dirYdown) {
+      y++;
+    } else if (!dirX && !dirYdown) {
+      y--;
+    } else {
+      throw new RuntimeException("AAH" + dirXright + " - " + dirX + " - " + dirYdown);
+    }
+
+    indices.add(new Pair(x, y));
+
+    if (dirX) {
+      countX--;
+    } else {
+      countY--;
+    }
+
+    if (countX == 0) {
+      if(dirXright){
+        countXmax--;
+      }
+      dirXright = !dirXright;
+      dirX = false;
+
+      countX = countXmax;
+    } else if (countY == 0) {
+      if(dirYdown){
+        countYmax--;
+      }
+      dirYdown = !dirYdown;
+      dirX = true;
+
+      countY = countYmax;
+    }
+  }
+
+  IO.println(indices);
+
   int newCornerId = cornerIdStart;
   Set<Integer> toBeIgnored = new HashSet<>();
-  List<Integer> prevRow = new ArrayList<>();
-  for(int i = 0;i<side;i++){
-    IO.println("Row: " + i + "/" + (side - 1));
+  map.get(0).set(0, newCornerId);
+  toBeIgnored.add(newCornerId);
+  int nextVal = nodes.get(newCornerId).stream().iterator().next();
 
-    List<Integer> topRow = genTopRow(newCornerId, Map.copyOf(nodes), Set.copyOf(toBeIgnored), prevRow, side);
-    map.set(i, topRow);
+  map.get(0).set(1, nextVal);
+  toBeIgnored.add(nextVal);
 
-    toBeIgnored.addAll(topRow);
+  for (Pair pair : indices) {
+    if (pair.y == 0 && pair.x < 2) {
+      continue;
+    }
+    final int nextValTmp = nextVal;
+    List<Integer> potentialValues = nodes.get(nextVal).stream().filter(a -> !toBeIgnored.contains(a))
+        .filter(a -> a != nextValTmp).toList();
 
-    prevRow = List.copyOf(topRow);
+    nextVal = -1;
+    if (potentialValues.size() == 1) {
+      nextVal = potentialValues.getFirst();
+    } else if (potentialValues.size() == 2) {
+      for (int potVal : potentialValues) {
+        int count = (int)nodes.get(potVal).stream().filter(a-> !toBeIgnored.contains(a)).count();
+        if (count <= 2){
+          nextVal = potVal;
+          break;
+        }
+      }
+    } else {
+      throw new RuntimeException("AAAAAAAH");
+    }
+    if(nextVal == -1){
+      throw new RuntimeException("-1 AAHNOO");
+    }
 
-    newCornerId = nodes.get(newCornerId).stream().filter(a -> !toBeIgnored.contains(a)).findFirst().get();
+    IO.println("newVal: " + nextVal + " - " + pair);
+    map.get(pair.y).set(pair.x, nextVal);
+
+    toBeIgnored.add(nextVal);
   }
 
-  for (List<Integer> ints: map){
-    for(Integer int1: ints){
-      IO.print(int1);
+  int yprint = 0;
+  for (List<Integer> ints : map) {
+    int xprint = 0;
+    for (Integer int1 : ints) {
+      IO.print("y:"+yprint + " x:" + xprint);
+      IO.print(" - val:" + int1);
+      IO.print("\t");
+
+      xprint++;
     }
+    yprint++;
+    IO.println();
     IO.println();
   }
+
 }
 
-private List<Integer> genTopRow(int newCornderId, Map<Integer, Set<Integer>> nodes, Set<Integer> toBeIgnored, List<Integer> prevRow, int side) {
+private List<Integer> genTopRow(int newCornderId, Map<Integer, Set<Integer>> nodes, Set<Integer> toBeIgnored,
+    List<Integer> prevRow, int side) {
   List<Integer> newTopRow = new ArrayList<>();
 
   newTopRow.add(newCornderId);
   int prevValue = newCornderId;
-  while( newTopRow.size() < side - 1){
-    Set<Integer> newVals = nodes.get(prevValue).stream().filter(a->!newTopRow.contains(a)).filter(a->!prevRow.contains(a)).collect(Collectors.toSet());
-
+  int count = 1;
+  while (newTopRow.size() < side) {
+    Set<Integer> newVals = nodes.get(prevValue).stream().filter(a -> !newTopRow.contains(a))
+        .filter(a -> !prevRow.contains(a)).collect(Collectors.toSet());
+    IO.println("count: " + count + "/" + side);
     IO.println("Potential new vals: " + newVals);
 
-
-    for ( int i: newVals){
+    for (int i : newVals) {
       IO.println("pot val: " + i);
       IO.println("unfiltered: " + nodes.get(i));
-      IO.println("in prevRow: " + nodes.get(i).stream().filter(a-> prevRow.contains(a)).toList());
-      IO.println("in this row already: " + nodes.get(i).stream().filter(a->newTopRow.contains(a)).toList());
-      IO.println("<=2 real: " + nodes.get(i).stream().filter(a -> nodes.get(a).stream().filter(b->!toBeIgnored.contains(b)).filter(c->!newTopRow.contains(c)).count() <= 2).toList());
-      IO.println("<= 2:" + nodes.get(i).stream().filter( a -> nodes.get(a).stream().filter(b->!toBeIgnored.contains(b)).filter(c->!newTopRow.contains(c)).count() <= 2).toList());
+      IO.println("in prevRow: " + nodes.get(i).stream().filter(a -> prevRow.contains(a)).toList());
+      IO.println("in this row already: " + nodes.get(i).stream().filter(a -> newTopRow.contains(a)).toList());
+      IO.println("<=2 real: " + newVals.stream().filter(a -> nodes.get(a).stream().filter(b -> !toBeIgnored.contains(b))
+          .filter(c -> !newTopRow.contains(c)).count() <= 2).toList());
     }
 
-    int newVal = newVals.stream().filter(a -> nodes.get(a).stream().filter(b->!toBeIgnored.contains(b)).filter(c->!newTopRow.contains(c)).count() <= 2).toList().getFirst();
-
-    IO.println("newVal: " + newVal);
+    List<Integer> newValaah = newVals.stream().filter(a -> nodes.get(a).stream().filter(b -> !toBeIgnored.contains(b))
+        .filter(c -> !newTopRow.contains(c)).count() <= 2).toList();
+    IO.println(newValaah);
+    int newVal = newValaah.get(0);
+    IO.println("newVal: " + newVal + " - " + nodes.get(newVal));
     newTopRow.add(newVal);
     prevValue = newVal;
+    count++;
 
   }
 
-  IO.println(newTopRow);
+  IO.println("newTopRow: " + newTopRow);
   return List.copyOf(newTopRow);
 }
 
-int getMiddle(Set<Integer> corners, Map<Integer, Set<Integer>> nodes, int steps ) {
+int getMiddle(Set<Integer> corners, Map<Integer, Set<Integer>> nodes, int steps) {
 
   List<Map<Integer, Set<Integer>>> res = new ArrayList<>();
 
@@ -131,27 +230,27 @@ int getMiddle(Set<Integer> corners, Map<Integer, Set<Integer>> nodes, int steps 
   }
 
   List<Integer> potential = new ArrayList<>();
-  for(Map<Integer,Set<Integer>> part: res ){
-      potential.addAll(part.get(steps));
+  for (Map<Integer, Set<Integer>> part : res) {
+    potential.addAll(part.get(steps));
   }
 
-  Map<Integer,Integer> potentialToCount = new HashMap<>();
-  for (int potentialInt: potential){
-    int existingCount = potentialToCount.getOrDefault(potentialInt,0);
+  Map<Integer, Integer> potentialToCount = new HashMap<>();
+  for (int potentialInt : potential) {
+    int existingCount = potentialToCount.getOrDefault(potentialInt, 0);
     potentialToCount.put(potentialInt, existingCount + 1);
-    if (existingCount + 1 == 4){
+    if (existingCount + 1 == 4) {
       return potentialInt;
     }
   }
 
   IO.println(res);
 
-
   return -1;
 }
 
-// String input = "./example.txt";
-String input = "./input.txt";
+String input = "./example.txt";
+// String input = "./example2.txt";
+// String input = "./input.txt";
 
 void main() throws Exception {
   String inputStr = Files.readString(Path.of(input));
@@ -224,5 +323,5 @@ void main() throws Exception {
 
   IO.println("Res: " + middleId);
 
-  generateMap(corners,nodes,side,middleId);
+  generateMap(corners, nodes, side, middleId);
 }
