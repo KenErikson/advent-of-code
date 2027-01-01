@@ -14,8 +14,8 @@
 
 ## 2026
 
-** first 6 days completed, 12 stars **
+**first 6 days completed, 12 stars**
 
 ## 2027
 
-** <certainly more than last year> **
+**certainly more than last year**
