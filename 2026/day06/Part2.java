@@ -72,17 +72,17 @@ void generateMap(Set<Integer> corners, Map<Integer, Set<Integer>> nodes, int sid
     }
 
     if (countX == 0) {
-      if(dirXright){
-        countXmax--;
-      }
+      // if(!dirXright){
+      countXmax--;
+      // }
       dirXright = !dirXright;
       dirX = false;
 
       countX = countXmax;
     } else if (countY == 0) {
-      if(dirYdown){
-        countYmax--;
-      }
+      // if(dirYdown){
+      countYmax--;
+      // }
       dirYdown = !dirYdown;
       dirX = true;
 
@@ -100,6 +100,10 @@ void generateMap(Set<Integer> corners, Map<Integer, Set<Integer>> nodes, int sid
 
   map.get(0).set(1, nextVal);
   toBeIgnored.add(nextVal);
+  List<Integer> recentlySeen = new ArrayList<>();
+  recentlySeen.add(nextVal);
+  recentlySeen.add(newCornerId);
+
 
   for (Pair pair : indices) {
     if (pair.y == 0 && pair.x < 2) {
@@ -113,13 +117,48 @@ void generateMap(Set<Integer> corners, Map<Integer, Set<Integer>> nodes, int sid
     if (potentialValues.size() == 1) {
       nextVal = potentialValues.getFirst();
     } else if (potentialValues.size() == 2) {
-      for (int potVal : potentialValues) {
-        int count = (int)nodes.get(potVal).stream().filter(a-> !toBeIgnored.contains(a)).count();
-        if (count <= 2){
-          nextVal = potVal;
-          break;
+      int nextVal1 = potentialValues.getFirst();
+      int prio1 = 10_000;
+      int nextVal2 = potentialValues.getLast();
+      int prio2 = 10_000;
+
+
+      int count1 = (int)nodes.get(potentialValues.getFirst()).stream().filter(a-> !toBeIgnored.contains(a)).count();
+      int count2 = (int)nodes.get(potentialValues.getLast()).stream().filter(a-> !toBeIgnored.contains(a)).count();
+
+      IO.println("count1: " + count1 + " - count2: " + count2);
+      if (count1 == 1 || (count1 == 2 && count2 > 2)) {
+        nextVal = nextVal1;
+      }else if (count2 == 1 || (count2 == 2 && count1 > 2)){
+        nextVal = nextVal2;
+      }else if(count1 == 2){
+        Set<Integer> nods1 = nodes.get(potentialValues.getFirst()).stream().filter(a -> a != (recentlySeen.isEmpty() ? -1 : recentlySeen.getFirst())).collect(Collectors.toSet());
+        Set<Integer> nods2 = nodes.get(potentialValues.getLast()).stream().filter(a -> a != (recentlySeen.isEmpty() ? -1 : recentlySeen.getFirst())).collect(Collectors.toSet());
+
+        IO.println(nextVal1+ " nods1: " + nods1);
+        IO.println(nextVal2 + " nods2: " + nods2);
+        int prioCount = -1;
+        for (int recentSeeen: recentlySeen){
+            if(prio1 == 10_000 && nods1.contains(recentSeeen)){
+              prio1 = prioCount;
+            }
+            if(prio2 == 10_000 && nods2.contains(recentSeeen)){
+              prio2 = prioCount;
+            }
+
+            prioCount++;
         }
+
+        IO.println("prio1: " + prio1 + " - prio2: " + prio2);
+        if (prio1 >= prio2){
+          nextVal = nextVal1;
+        }else{
+          nextVal = nextVal2;
+        }
+      }else{
+        throw new RuntimeException("BAD ABOOT");
       }
+
     } else {
       throw new RuntimeException("AAAAAAAH");
     }
@@ -131,6 +170,7 @@ void generateMap(Set<Integer> corners, Map<Integer, Set<Integer>> nodes, int sid
     map.get(pair.y).set(pair.x, nextVal);
 
     toBeIgnored.add(nextVal);
+    recentlySeen.addFirst(nextVal);
   }
 
   int yprint = 0;
@@ -147,44 +187,16 @@ void generateMap(Set<Integer> corners, Map<Integer, Set<Integer>> nodes, int sid
     IO.println();
     IO.println();
   }
+  for (List<Integer> ints : map) {
+    for (Integer int1 : ints) {
+      IO.print("" + int1);
+      IO.print("\t");
 
-}
-
-private List<Integer> genTopRow(int newCornderId, Map<Integer, Set<Integer>> nodes, Set<Integer> toBeIgnored,
-    List<Integer> prevRow, int side) {
-  List<Integer> newTopRow = new ArrayList<>();
-
-  newTopRow.add(newCornderId);
-  int prevValue = newCornderId;
-  int count = 1;
-  while (newTopRow.size() < side) {
-    Set<Integer> newVals = nodes.get(prevValue).stream().filter(a -> !newTopRow.contains(a))
-        .filter(a -> !prevRow.contains(a)).collect(Collectors.toSet());
-    IO.println("count: " + count + "/" + side);
-    IO.println("Potential new vals: " + newVals);
-
-    for (int i : newVals) {
-      IO.println("pot val: " + i);
-      IO.println("unfiltered: " + nodes.get(i));
-      IO.println("in prevRow: " + nodes.get(i).stream().filter(a -> prevRow.contains(a)).toList());
-      IO.println("in this row already: " + nodes.get(i).stream().filter(a -> newTopRow.contains(a)).toList());
-      IO.println("<=2 real: " + newVals.stream().filter(a -> nodes.get(a).stream().filter(b -> !toBeIgnored.contains(b))
-          .filter(c -> !newTopRow.contains(c)).count() <= 2).toList());
     }
-
-    List<Integer> newValaah = newVals.stream().filter(a -> nodes.get(a).stream().filter(b -> !toBeIgnored.contains(b))
-        .filter(c -> !newTopRow.contains(c)).count() <= 2).toList();
-    IO.println(newValaah);
-    int newVal = newValaah.get(0);
-    IO.println("newVal: " + newVal + " - " + nodes.get(newVal));
-    newTopRow.add(newVal);
-    prevValue = newVal;
-    count++;
-
+    IO.println();
+    IO.println();
   }
 
-  IO.println("newTopRow: " + newTopRow);
-  return List.copyOf(newTopRow);
 }
 
 int getMiddle(Set<Integer> corners, Map<Integer, Set<Integer>> nodes, int steps) {
@@ -248,9 +260,16 @@ int getMiddle(Set<Integer> corners, Map<Integer, Set<Integer>> nodes, int steps)
   return -1;
 }
 
-String input = "./example.txt";
+// String input = "./example.txt";
 // String input = "./example2.txt";
-// String input = "./input.txt";
+
+// 1 2 3 4 5
+// 6 7 8 9 10
+// 11 12 13 14 15
+// 16 17 18 19 20
+// 21 22 23 24 25
+
+String input = "./input.txt";
 
 void main() throws Exception {
   String inputStr = Files.readString(Path.of(input));
